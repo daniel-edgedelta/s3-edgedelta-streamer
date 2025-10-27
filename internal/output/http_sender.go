@@ -256,12 +256,18 @@ func (hs *HTTPSender) sendBatch(batch *Batch, endpoint string) error {
 
 	// Check response
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(resp.Body)
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return fmt.Errorf("HTTP %d (failed to read response body: %w)", resp.StatusCode, err)
+		}
 		return fmt.Errorf("HTTP %d: %s", resp.StatusCode, string(body))
 	}
 
-	// Drain response body
-	io.Copy(io.Discard, resp.Body)
+	// Drain response body to allow connection reuse
+	if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+		// Log but don't fail - the request was successful
+		logging.GetDefaultLogger().Warn("failed to drain response body", "error", err)
+	}
 
 	return nil
 }
