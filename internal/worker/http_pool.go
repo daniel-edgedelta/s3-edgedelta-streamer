@@ -102,6 +102,7 @@ func (hp *HTTPPool) WaitForIdle() {
 		if len(hp.jobQueue) == 0 {
 			return
 		}
+		time.Sleep(100 * time.Millisecond)
 	}
 }
 
